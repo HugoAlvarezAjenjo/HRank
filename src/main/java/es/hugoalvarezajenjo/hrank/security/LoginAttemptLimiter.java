@@ -1,7 +1,5 @@
 package es.hugoalvarezajenjo.hrank.security;
 
-import org.springframework.stereotype.Component;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -10,18 +8,19 @@ import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** In-memory failed-login counter per key (e.g. "join:" + client IP). Resets on restart, which is fine for its purpose. */
-@Component
+/** In-memory failed-login counter per key (e.g. client IP). Resets on restart, which is fine for its purpose. */
 public class LoginAttemptLimiter {
-    static final int MAX_FAILURES = 5;
-    static final Duration WINDOW = Duration.ofMinutes(5);
     private static final int PRUNE_THRESHOLD = 10_000;
 
     private final Map<String, Deque<Instant>> failures = new ConcurrentHashMap<>();
     private final Clock clock;
+    private final int maxFailures;
+    private final Duration window;
 
-    public LoginAttemptLimiter(Clock clock) {
+    public LoginAttemptLimiter(Clock clock, int maxFailures, Duration window) {
         this.clock = clock;
+        this.maxFailures = maxFailures;
+        this.window = window;
     }
 
     public boolean isBlocked(String key) {
@@ -31,7 +30,7 @@ public class LoginAttemptLimiter {
         }
         synchronized (attempts) {
             dropExpired(attempts);
-            return attempts.size() >= MAX_FAILURES;
+            return attempts.size() >= maxFailures;
         }
     }
 
@@ -56,7 +55,7 @@ public class LoginAttemptLimiter {
     }
 
     private void dropExpired(Deque<Instant> attempts) {
-        Instant cutoff = clock.instant().minus(WINDOW);
+        Instant cutoff = clock.instant().minus(window);
         while (!attempts.isEmpty() && !attempts.peekFirst().isAfter(cutoff)) {
             attempts.removeFirst();
         }

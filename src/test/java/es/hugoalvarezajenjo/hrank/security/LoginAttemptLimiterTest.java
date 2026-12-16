@@ -11,12 +11,15 @@ import java.time.ZoneOffset;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class LoginAttemptLimiterTest {
+    private static final int MAX_FAILURES = 5;
+    private static final Duration WINDOW = Duration.ofMinutes(5);
+
     private final MutableClock clock = new MutableClock();
-    private final LoginAttemptLimiter limiter = new LoginAttemptLimiter(clock);
+    private final LoginAttemptLimiter limiter = new LoginAttemptLimiter(clock, MAX_FAILURES, WINDOW);
 
     @Test
     void blocksAfterMaxFailures() {
-        failTimes("join:1.2.3.4", LoginAttemptLimiter.MAX_FAILURES - 1);
+        failTimes("join:1.2.3.4", MAX_FAILURES - 1);
         assertThat(limiter.isBlocked("join:1.2.3.4")).isFalse();
 
         limiter.recordFailure("join:1.2.3.4");
@@ -26,17 +29,16 @@ class LoginAttemptLimiterTest {
 
     @Test
     void keysAreIndependent() {
-        failTimes("join:1.2.3.4", LoginAttemptLimiter.MAX_FAILURES);
+        failTimes("join:1.2.3.4", MAX_FAILURES);
 
         assertThat(limiter.isBlocked("join:5.6.7.8")).isFalse();
-        assertThat(limiter.isBlocked("login:1.2.3.4")).isFalse();
     }
 
     @Test
     void unblocksWhenTheWindowPasses() {
-        failTimes("join:1.2.3.4", LoginAttemptLimiter.MAX_FAILURES);
+        failTimes("join:1.2.3.4", MAX_FAILURES);
 
-        clock.advance(LoginAttemptLimiter.WINDOW.plusSeconds(1));
+        clock.advance(WINDOW.plusSeconds(1));
 
         assertThat(limiter.isBlocked("join:1.2.3.4")).isFalse();
     }

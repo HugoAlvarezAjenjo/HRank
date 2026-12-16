@@ -19,7 +19,7 @@ public class RateLimitedFailureHandler extends SimpleUrlAuthenticationFailureHan
     @Override
     public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response,
                                         AuthenticationException exception) throws IOException, ServletException {
-        limiter.recordFailure(RateLimitKeys.login(request));
+        limiter.recordFailure(request.getRemoteAddr());
         super.onAuthenticationFailure(request, response, exception);
     }
 }

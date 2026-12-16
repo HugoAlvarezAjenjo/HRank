@@ -17,8 +17,9 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if ("POST".equals(request.getMethod()) && "/login".equals(request.getServletPath())
-                && limiter.isBlocked(RateLimitKeys.login(request))) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        if ("POST".equals(request.getMethod()) && "/login".equals(path)
+                && limiter.isBlocked(request.getRemoteAddr())) {
             response.sendRedirect(request.getContextPath() + "/login?blocked");
             return;
         }

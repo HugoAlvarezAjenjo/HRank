@@ -7,6 +7,7 @@ import es.hugoalvarezajenjo.hrank.repository.AccountRepository;
 import es.hugoalvarezajenjo.hrank.repository.LogoRepository;
 import es.hugoalvarezajenjo.hrank.repository.TeamRepository;
 import es.hugoalvarezajenjo.hrank.security.AccountUserDetails;
+import es.hugoalvarezajenjo.hrank.security.LoginLimits;
 import es.hugoalvarezajenjo.hrank.service.AccessCodes;
 import es.hugoalvarezajenjo.hrank.service.AccountService;
 import es.hugoalvarezajenjo.hrank.service.HackathonService;
@@ -19,6 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -167,13 +169,37 @@ class WebFlowTest {
 
     @Test
     void repeatedWrongCodesBlockTheClient() throws Exception {
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < LoginLimits.TEAM_MAX_FAILURES; i++) {
             mvc.perform(post("/join").with(csrf()).with(remoteAddr("10.0.0.5")).param("code", "WRONG"))
                     .andExpect(redirectedUrl("/join?invalid"));
         }
 
         mvc.perform(post("/join").with(csrf()).with(remoteAddr("10.0.0.5")).param("code", team.getAccessCode()))
                 .andExpect(redirectedUrl("/join?blocked"));
+    }
+
+    @Test
+    void aFewTyposFromASharedVenueIpDoNotLockOtherTeamsOut() throws Exception {
+        for (int i = 0; i < 6; i++) {
+            mvc.perform(post("/join").with(csrf()).with(remoteAddr("10.0.0.6")).param("code", "WRONG"));
+        }
+
+        mvc.perform(post("/join").with(csrf()).with(remoteAddr("10.0.0.6")).param("code", team.getAccessCode()))
+                .andExpect(redirectedUrl("/team"));
+    }
+
+    @Test
+    void organizerLoginStaysStrict() throws Exception {
+        for (int i = 0; i < LoginLimits.ORGANIZER_MAX_FAILURES; i++) {
+            mvc.perform(organizerLogin("wrong-password", "10.0.0.7")).andExpect(redirectedUrl("/login?error"));
+        }
+
+        mvc.perform(organizerLogin("ana-password-1", "10.0.0.7")).andExpect(redirectedUrl("/login?blocked"));
+    }
+
+    private static MockHttpServletRequestBuilder organizerLogin(String password, String ip) {
+        return post("/login").with(csrf()).with(remoteAddr(ip))
+                .param("username", "ana@example.com").param("password", password);
     }
 
     @Test

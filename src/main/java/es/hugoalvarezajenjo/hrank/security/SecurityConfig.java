@@ -25,7 +25,7 @@ public class SecurityConfig {
             + "script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, LoginAttemptLimiter limiter,
+    SecurityFilterChain securityFilterChain(HttpSecurity http, LoginLimits limits,
                                             SecurityContextRepository securityContextRepository) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
@@ -39,10 +39,10 @@ public class SecurityConfig {
                 .formLogin(form -> form
                         .loginPage("/login")
                         .defaultSuccessUrl("/organizer", true)
-                        .failureHandler(new RateLimitedFailureHandler(limiter)))
+                        .failureHandler(new RateLimitedFailureHandler(limits.organizers())))
                 .logout(logout -> logout.logoutSuccessUrl("/"))
                 .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(entryPoint()))
-                .addFilterBefore(new LoginRateLimitFilter(limiter), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new LoginRateLimitFilter(limits.organizers()), UsernamePasswordAuthenticationFilter.class)
                 .headers(headers -> headers
                         .contentSecurityPolicy(csp -> csp.policyDirectives(CSP))
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.SAME_ORIGIN)));

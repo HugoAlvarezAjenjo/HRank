@@ -3,7 +3,7 @@ package es.hugoalvarezajenjo.hrank.controller;
 import es.hugoalvarezajenjo.hrank.controller.view.Flash;
 import es.hugoalvarezajenjo.hrank.domain.Team;
 import es.hugoalvarezajenjo.hrank.security.LoginAttemptLimiter;
-import es.hugoalvarezajenjo.hrank.security.RateLimitKeys;
+import es.hugoalvarezajenjo.hrank.security.LoginLimits;
 import es.hugoalvarezajenjo.hrank.security.TeamSessions;
 import es.hugoalvarezajenjo.hrank.service.TeamService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,7 +27,7 @@ public class TeamJoinController {
 
     private final TeamService teamService;
     private final TeamSessions teamSessions;
-    private final LoginAttemptLimiter limiter;
+    private final LoginLimits limits;
 
     @GetMapping("/join")
     public String joinPage(@RequestParam(required = false) String code, @RequestParam Map<String, String> params,
@@ -42,7 +42,8 @@ public class TeamJoinController {
 
     @PostMapping("/join")
     public String join(@RequestParam String code, HttpServletRequest request, HttpServletResponse response) {
-        String key = RateLimitKeys.join(request);
+        LoginAttemptLimiter limiter = limits.teams();
+        String key = request.getRemoteAddr();
         if (limiter.isBlocked(key)) {
             return "redirect:/join?blocked";
         }
