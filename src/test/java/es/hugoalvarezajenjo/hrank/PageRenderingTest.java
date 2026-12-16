@@ -119,6 +119,7 @@ class PageRenderingTest {
         assertThat(render(get("/team").session(session))).contains("Los Lambdas", "type=\"range\"", "action=\"/logout\"");
         assertThat(render(get("/h/{slug}", hackathon.getSlug())))
                 .contains("id=\"scoreboard\"", "data-slug=\"" + hackathon.getSlug() + "\"", "/js/scoreboard.js")
+                .contains("data-gone=\"Esta hackathon ya no está disponible")
                 .doesNotContain("class=\"topbar\"");
         assertThat(render(get("/organizer/hackathons/{id}/qr", hackathon.getId())
                 .with(user(new AccountUserDetails(organizer))))).contains("<svg", "data-print");

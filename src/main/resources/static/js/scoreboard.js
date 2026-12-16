@@ -5,9 +5,15 @@ const FALLBACK_REFRESH_MS = 60_000;
 const LAST_MINUTES_MS = 15 * 60_000;
 
 let endsAt = null;
+let eventSource = null;
+const timers = [];
 
 async function refresh() {
     const response = await fetch(api, {cache: 'no-store'});
+    if (response.status === 404) {
+        showGone();
+        return;
+    }
     if (!response.ok) {
         return;
     }
@@ -103,18 +109,29 @@ function updateCountdown() {
 
 function listen() {
     const connection = document.getElementById('connection');
-    const events = new EventSource(`${api}/events`);
-    events.addEventListener('changed', refresh);
-    events.onopen = () => {
+    eventSource = new EventSource(`${api}/events`);
+    eventSource.addEventListener('changed', refresh);
+    eventSource.onopen = () => {
         connection.hidden = true;
         refresh();
     };
-    events.onerror = () => {
+    eventSource.onerror = () => {
         connection.hidden = false;
     };
 }
 
+/** The hackathon was deleted or its URL changed: stop updating and say so instead of showing stale data. */
+function showGone() {
+    eventSource?.close();
+    timers.forEach(clearInterval);
+    document.getElementById('connection').hidden = true;
+    const message = document.createElement('p');
+    message.className = 'empty';
+    message.textContent = root.dataset.gone;
+    document.getElementById('teams').replaceChildren(message);
+    document.getElementById('countdown').textContent = '--:--:--';
+}
+
 refresh();
 listen();
-setInterval(updateCountdown, 1000);
-setInterval(refresh, FALLBACK_REFRESH_MS);
+timers.push(setInterval(updateCountdown, 1000), setInterval(refresh, FALLBACK_REFRESH_MS));

@@ -11,6 +11,7 @@ import es.hugoalvarezajenjo.hrank.security.LoginLimits;
 import es.hugoalvarezajenjo.hrank.service.AccessCodes;
 import es.hugoalvarezajenjo.hrank.service.AccountService;
 import es.hugoalvarezajenjo.hrank.service.HackathonService;
+import es.hugoalvarezajenjo.hrank.service.ScoreboardChanged;
 import es.hugoalvarezajenjo.hrank.service.TeamService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
@@ -42,6 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @SpringBootTest
 @AutoConfigureMockMvc
+@RecordApplicationEvents
 @Transactional
 class WebFlowTest {
     private static final List<String> PHASES = List.of("Idea", "Build", "Pitch");
@@ -60,6 +64,8 @@ class WebFlowTest {
     private TeamRepository teamRepository;
     @Autowired
     private LogoRepository logoRepository;
+    @Autowired
+    private ApplicationEvents events;
 
     private Account organizer;
     private Account otherOrganizer;
@@ -202,6 +208,17 @@ class WebFlowTest {
     private static MockHttpServletRequestBuilder organizerLogin(String password, String ip) {
         return post("/login").with(csrf()).with(remoteAddr(ip))
                 .param("username", "ana@example.com").param("password", password);
+    }
+
+    @Test
+    void deletingAHackathonTellsOpenScoreboards() throws Exception {
+        events.clear();
+
+        mvc.perform(post("/organizer/hackathons/{id}/delete", hackathon.getId()).with(as(organizer)).with(csrf())
+                        .param("confirm", "true"))
+                .andExpect(redirectedUrl("/organizer"));
+
+        assertThat(events.stream(ScoreboardChanged.class)).contains(new ScoreboardChanged(hackathon.getId()));
     }
 
     @Test

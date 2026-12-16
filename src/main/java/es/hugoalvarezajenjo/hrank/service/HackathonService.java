@@ -92,6 +92,7 @@ public class HackathonService {
         teamRepository.deleteByHackathonId(hackathonId);
         logoRepository.deleteByHackathonId(hackathonId);
         hackathonRepository.delete(hackathon);
+        events.publishEvent(new ScoreboardChanged(hackathonId));
     }
 
     private static String validZone(String zone) {

@@ -6,7 +6,7 @@
 </head>
 <body>
 <div layout:fragment="body" class="scoreboard" id="scoreboard" th:data-slug="${hackathon.slug}"
-     th:data-finished="#{scoreboard.finished}" th:data-empty="#{scoreboard.empty}">
+     th:data-finished="#{scoreboard.finished}" th:data-empty="#{scoreboard.empty}" th:data-gone="#{scoreboard.gone}">
     <header class="board-header">
         <div class="logos" id="logos"></div>
         <h1 id="title" th:text="${hackathon.title}">Hackathon</h1>
