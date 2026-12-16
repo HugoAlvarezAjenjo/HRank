@@ -13,10 +13,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Arrays;
@@ -91,24 +89,6 @@ public class OrganizerController {
         }
         hackathonService.delete(id, me.getAccountId());
         return "redirect:/organizer";
-    }
-
-    @PostMapping("/hackathons/{id}/logos")
-    public String addLogo(@AuthenticationPrincipal AccountUserDetails me, @PathVariable Long id,
-                          @RequestParam MultipartFile file, RedirectAttributes attributes) throws IOException {
-        try {
-            logoService.add(id, me.getAccountId(), file.getBytes());
-        } catch (InvalidInputException e) {
-            Flash.error(attributes, e);
-        }
-        return BACK + id;
-    }
-
-    @PostMapping("/hackathons/{id}/logos/{logoId}/delete")
-    public String deleteLogo(@AuthenticationPrincipal AccountUserDetails me, @PathVariable Long id,
-                             @PathVariable Long logoId) {
-        logoService.delete(id, me.getAccountId(), logoId);
-        return BACK + id;
     }
 
     @GetMapping("/hackathons/{id}/qr")
