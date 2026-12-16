@@ -39,4 +39,22 @@ class AccountServiceTest {
                 .isInstanceOf(InvalidInputException.class)
                 .hasMessage("error.password.tooShort");
     }
+
+    @Test
+    void emailsLongerThanTheStandardLimitAreRejected() {
+        String email = "a".repeat(250) + "@b.cd";
+
+        assertThatThrownBy(() -> service.createOrganizer(email, "Ana", "ana-password-1"))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("error.account.invalidEmail");
+    }
+
+    @Test
+    void longDisplayNamesAreRejected() {
+        String name = "x".repeat(AccountService.MAX_NAME_LENGTH + 1);
+
+        assertThatThrownBy(() -> service.createOrganizer("ana@example.com", name, "ana-password-1"))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("error.account.invalidName");
+    }
 }

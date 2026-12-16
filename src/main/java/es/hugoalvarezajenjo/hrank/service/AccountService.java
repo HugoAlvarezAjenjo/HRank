@@ -16,6 +16,8 @@ import java.util.Locale;
 @RequiredArgsConstructor
 public class AccountService {
     public static final int MIN_PASSWORD_LENGTH = 10;
+    public static final int MAX_NAME_LENGTH = 100;
+    static final int MAX_EMAIL_LENGTH = 254;
 
     private final AccountRepository accountRepository;
     private final HackathonRepository hackathonRepository;
@@ -70,14 +72,14 @@ public class AccountService {
 
     private Account create(String email, String displayName, String rawPassword, Role role) {
         String normalizedEmail = normalizeEmail(email);
-        if (!normalizedEmail.matches("[^@\\s]+@[^@\\s]+")) {
+        if (normalizedEmail.length() > MAX_EMAIL_LENGTH || !normalizedEmail.matches("[^@\\s]+@[^@\\s]+")) {
             throw new InvalidInputException("error.account.invalidEmail");
         }
         if (accountRepository.existsByEmail(normalizedEmail)) {
             throw new InvalidInputException("error.account.duplicateEmail");
         }
-        if (displayName == null || displayName.isBlank()) {
-            throw new InvalidInputException("error.account.nameRequired");
+        if (displayName == null || displayName.isBlank() || displayName.strip().length() > MAX_NAME_LENGTH) {
+            throw new InvalidInputException("error.account.invalidName", MAX_NAME_LENGTH);
         }
         Account account = new Account();
         account.setEmail(normalizedEmail);
