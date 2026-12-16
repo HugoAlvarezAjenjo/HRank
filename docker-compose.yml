@@ -1,0 +1,18 @@
+services:
+  hrank:
+    build: .
+    image: hrank:latest
+    restart: unless-stopped
+    environment:
+      HRANK_ADMIN_EMAIL: ${HRANK_ADMIN_EMAIL:?set it in .env}
+      HRANK_ADMIN_PASSWORD: ${HRANK_ADMIN_PASSWORD:?set it in .env}
+      HRANK_PUBLIC_URL: ${HRANK_PUBLIC_URL:-}
+      HRANK_TIME_ZONE: ${HRANK_TIME_ZONE:-Europe/Madrid}
+    ports:
+      # Only this machine can reach it. Put a reverse proxy with HTTPS in front to open it to the event.
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - hrank-data:/app/data
+
+volumes:
+  hrank-data:

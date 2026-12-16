@@ -1,59 +1,63 @@
-<h1 align="center">🏆 Hrank 🏆</h1>
-<p align="center">Hackathons ranking board.</p>
+<h1 align="center">🏆 HRank 🏆</h1>
+<p align="center">Live progress board for hackathons.</p>
 
-**Hrank** (short for **HackRank**) is a dynamic leaderboard system designed for hackathons.
+**HRank** (short for **HackRank**) lets the organizers of any hackathon project a live board with every team's progress. Teams update their phase and percentage from their phones by scanning a QR code, and the board refreshes on its own.
 
 ## Features
-- Live scoreboard for events
-- Admin panel to manage teams and scores
-- Team panel for participants
-- WebSocket updates for real-time changes
+- Organizer accounts, each with as many hackathons as they need
+- Per hackathon: title, public URL, end time with countdown, logos and its own list of phases
+- Teams join with a QR code or a 16-character code, no account needed
+- Public scoreboard at `/h/<slug>`, updated live over Server-Sent Events
+- Printable QR sheet with one card per team
+- Spanish and English, chosen from the browser language
 
-## Prerequisites
-- Java 11 or newer
-- Docker (optional)
-- Git
-- Internet access to download Maven dependencies (or use the included wrapper)
+## Run it with Docker
 
-## Build & run
-
-Unix / macOS:
 ```bash
-./mvnw clean package
-./mvnw spring-boot:run
-# or run the produced jar
-java -jar target/*.jar
+cp .env.example .env    # set HRANK_ADMIN_EMAIL and HRANK_ADMIN_PASSWORD
+docker compose up -d --build
 ```
 
-Windows (cmd.exe / PowerShell):
-```batch
-mvnw.cmd clean package
-mvnw.cmd spring-boot:run
-# or run the produced jar
-java -jar target\*.jar
-```
+The app listens on `http://127.0.0.1:8080`, reachable only from that machine. To use it at an event, put a reverse proxy with HTTPS in front (Caddy, nginx, Traefik) and set `HRANK_PUBLIC_URL` to the public address so the QR codes point to it.
 
-## Docker
+Data lives in the `hrank-data` volume. It is an H2 database for now; PostgreSQL with Flyway comes when the app is deployed for real.
+
+### Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `HRANK_ADMIN_EMAIL` | (required on first start) | Email of the admin account |
+| `HRANK_ADMIN_PASSWORD` | (required on first start) | Its password, at least 10 characters |
+| `HRANK_PUBLIC_URL` | taken from each request | Base URL used in the QR codes |
+| `HRANK_TIME_ZONE` | `Europe/Madrid` | Default time zone for new hackathons |
+| `PORT` | `8080` | HTTP port |
+
+The admin account is created only when none exists, so changing these variables later does not change its password.
+
+## Organizer guide
+1. The admin logs in at `/login` and creates an organizer account in **Accounts**. Share the initial password privately; the organizer can change it in **Password**.
+2. The organizer creates a hackathon, then sets the end time, phases and logos in its settings.
+3. Add the teams and open **Print QR codes**. Hand each team its card.
+4. Project `/h/<slug>` on the big screen. Teams scan their QR and update their status from the phone.
+5. If a code leaks, use **New code** on that team: the old code and any open session stop working.
+
+## Development
+
+Requires Java 17 or newer.
+
 ```bash
-docker build -t hrank .
-docker run -p 8080:8080 hrank
-```
-
-## Available pages
-- / — Home
-- /scoreboard — Scoreboard display
-- /admin-panel — Admin interface
-- /team-panel — Team interface
-
-## Development notes
-- Static assets: src/main/resources/static/
-- Templates: src/main/resources/templates/
-- Controllers and services: src/main/java/es/hugoalvarezajenjo/hrank/
-
-Run tests:
-```bash
+HRANK_ADMIN_EMAIL=admin@local.test HRANK_ADMIN_PASSWORD=change-me-please ./mvnw spring-boot:run
 ./mvnw test
 ```
+
+Local data goes to `./data/` (ignored by git).
+
+Code layout under `src/main/java/es/hugoalvarezajenjo/hrank/`:
+- `domain`: JPA entities (`Account`, `Hackathon`, `Team`, `Logo`)
+- `repository`: Spring Data repositories
+- `service`: business rules, plus pure helpers with their own tests (`AccessCodes`, `Slugs`, `PhaseList`, `ImageTypes`, `QrCodes`)
+- `security`: Spring Security setup, team sessions and the login rate limiter
+- `controller`: MVC controllers and view records
 
 ## Contributing
 Contributions and bug reports are welcome. Open pull requests against the repository and follow existing code style.
