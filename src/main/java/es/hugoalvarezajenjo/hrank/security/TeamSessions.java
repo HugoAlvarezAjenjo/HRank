@@ -14,7 +14,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor
@@ -34,10 +33,11 @@ public class TeamSessions {
         securityContextRepository.saveContext(context, request, response);
     }
 
-    /** The team behind the session, or empty if the team was deleted or its code regenerated. */
+    /** The team behind the session; throws if the team was deleted or its code regenerated. */
     @Transactional(readOnly = true)
-    public Optional<Team> current(TeamPrincipal principal) {
+    public Team require(TeamPrincipal principal) {
         return teamRepository.findById(principal.teamId())
-                .filter(team -> team.getAccessCode().equals(principal.accessCode()));
+                .filter(team -> team.getAccessCode().equals(principal.accessCode()))
+                .orElseThrow(TeamSessionExpiredException::new);
     }
 }

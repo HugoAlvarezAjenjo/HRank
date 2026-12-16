@@ -176,6 +176,17 @@ class WebFlowTest {
     }
 
     @Test
+    void anExpiredTeamSessionCannotSaveStatus() throws Exception {
+        MockHttpSession session = join(team.getAccessCode(), "10.0.0.8");
+        teamService.regenerateCode(hackathon.getId(), organizer.getId(), team.getId());
+
+        mvc.perform(post("/team").session(session).with(csrf()).param("phaseIndex", "1").param("percentage", "90"))
+                .andExpect(redirectedUrl("/join?expired"));
+
+        assertThat(teamRepository.findById(team.getId()).orElseThrow().getPercentage()).isZero();
+    }
+
+    @Test
     void repeatedWrongCodesBlockTheClient() throws Exception {
         for (int i = 0; i < LoginLimits.TEAM_MAX_FAILURES; i++) {
             mvc.perform(post("/join").with(csrf()).with(remoteAddr("10.0.0.5")).param("code", "WRONG"))
