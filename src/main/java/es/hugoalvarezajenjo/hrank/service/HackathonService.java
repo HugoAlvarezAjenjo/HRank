@@ -56,7 +56,7 @@ public class HackathonService {
     @Transactional
     public Hackathon create(Long ownerId, String title, List<String> defaultPhases) {
         Hackathon hackathon = new Hackathon();
-        hackathon.setTitle(validTitle(title));
+        hackathon.setTitle(Texts.required(title, MAX_TITLE_LENGTH, "error.title.invalid"));
         hackathon.setSlug(Slugs.unique(Slugs.fromTitle(hackathon.getTitle()), hackathonRepository::existsBySlug));
         hackathon.setTimeZone(defaultTimeZone);
         hackathon.setPhases(new ArrayList<>(defaultPhases));
@@ -76,7 +76,7 @@ public class HackathonService {
         }
         List<String> phases = PhaseList.parse(settings.phases());
 
-        hackathon.setTitle(validTitle(settings.title()));
+        hackathon.setTitle(Texts.required(settings.title(), MAX_TITLE_LENGTH, "error.title.invalid"));
         hackathon.setSlug(slug);
         hackathon.setEndTime(settings.endTime());
         hackathon.setTimeZone(validZone(settings.timeZone()));
@@ -92,14 +92,6 @@ public class HackathonService {
         teamRepository.deleteByHackathonId(hackathonId);
         logoRepository.deleteByHackathonId(hackathonId);
         hackathonRepository.delete(hackathon);
-    }
-
-    private static String validTitle(String title) {
-        String stripped = title == null ? "" : title.strip();
-        if (stripped.isEmpty() || stripped.length() > MAX_TITLE_LENGTH) {
-            throw new InvalidInputException("error.title.invalid", MAX_TITLE_LENGTH);
-        }
-        return stripped;
     }
 
     private static String validZone(String zone) {

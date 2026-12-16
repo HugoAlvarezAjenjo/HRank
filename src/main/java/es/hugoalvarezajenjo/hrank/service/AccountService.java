@@ -78,12 +78,9 @@ public class AccountService {
         if (accountRepository.existsByEmail(normalizedEmail)) {
             throw new InvalidInputException("error.account.duplicateEmail");
         }
-        if (displayName == null || displayName.isBlank() || displayName.strip().length() > MAX_NAME_LENGTH) {
-            throw new InvalidInputException("error.account.invalidName", MAX_NAME_LENGTH);
-        }
         Account account = new Account();
         account.setEmail(normalizedEmail);
-        account.setDisplayName(displayName.strip());
+        account.setDisplayName(Texts.required(displayName, MAX_NAME_LENGTH, "error.account.invalidName"));
         account.setPasswordHash(encodeValid(rawPassword));
         account.setRole(role);
         return accountRepository.save(account);

@@ -47,7 +47,7 @@ public class TeamService {
         Hackathon hackathon = hackathonService.getOwned(hackathonId, accountId);
         Team team = new Team();
         team.setHackathon(hackathon);
-        team.setName(validName(name));
+        team.setName(Texts.required(name, MAX_NAME_LENGTH, "error.team.invalidName"));
         team.setAccessCode(newCode());
         team.setUpdatedAt(clock.instant());
         teamRepository.save(team);
@@ -59,7 +59,7 @@ public class TeamService {
     @Transactional
     public void update(Long hackathonId, Long accountId, Long teamId, String name, int phaseIndex, int percentage) {
         Team team = getOwned(hackathonId, accountId, teamId);
-        team.setName(validName(name));
+        team.setName(Texts.required(name, MAX_NAME_LENGTH, "error.team.invalidName"));
         applyStatus(team, phaseIndex, percentage);
     }
 
@@ -108,13 +108,5 @@ public class TeamService {
             code = accessCodes.generate();
         } while (teamRepository.existsByAccessCode(code));
         return code;
-    }
-
-    private static String validName(String name) {
-        String stripped = name == null ? "" : name.strip();
-        if (stripped.isEmpty() || stripped.length() > MAX_NAME_LENGTH) {
-            throw new InvalidInputException("error.team.invalidName", MAX_NAME_LENGTH);
-        }
-        return stripped;
     }
 }
