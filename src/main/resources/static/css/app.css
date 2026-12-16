@@ -55,25 +55,116 @@ a {
     text-align: right;
 }
 
-/* Layout */
-.nav {
+/* Top bar */
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-    padding: .75rem 1.5rem;
-    background: var(--surface);
+    gap: 2rem;
+    padding: .6rem 1.5rem;
+    background: rgba(255, 255, 255, .85);
+    backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
 }
 
-.nav nav {
+.brand {
     display: flex;
     align-items: center;
-    gap: 1.25rem;
-    flex-wrap: wrap;
+    gap: .55rem;
+    font-size: 1.2rem;
 }
 
+.brand-mark {
+    width: 30px;
+    height: 30px;
+}
+
+.topbar-nav {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    flex: 1;
+}
+
+.nav-link {
+    padding: .45rem .9rem;
+    border-radius: 999px;
+    color: var(--muted);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.nav-link:hover {
+    background: var(--bg);
+    color: var(--text);
+}
+
+.nav-link.active {
+    background: #eef0ff;
+    color: var(--primary);
+}
+
+.topbar-user {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+
+.avatar {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6b73ff 0%, #3d4bff 100%);
+    color: #fff;
+    font-weight: 700;
+    font-size: .9rem;
+}
+
+.user-name {
+    font-weight: 600;
+    margin-right: .25rem;
+}
+
+button.ghost {
+    padding: .4rem .9rem;
+    border-radius: 999px;
+    background: transparent;
+    font-size: .9rem;
+    transition: border-color .15s ease, color .15s ease;
+}
+
+button.ghost:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+@media (max-width: 720px) {
+    .topbar {
+        flex-wrap: wrap;
+        gap: .5rem 1rem;
+    }
+
+    .topbar-nav {
+        order: 3;
+        flex-basis: 100%;
+        overflow-x: auto;
+    }
+
+    .user-name {
+        display: none;
+    }
+
+    .topbar-user {
+        margin-left: auto;
+    }
+}
+
+/* Layout */
 .brand, .logo-title {
     font-weight: 800;
     letter-spacing: -.02em;

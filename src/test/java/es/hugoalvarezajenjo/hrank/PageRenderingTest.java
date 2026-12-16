@@ -59,7 +59,11 @@ class PageRenderingTest {
     void dashboardUsesTheBaseLayoutAndCards() throws Exception {
         String html = render(get("/organizer").with(user(new AccountUserDetails(organizer))));
 
-        assertThat(html).contains("<title>Mis hackathons · HRank</title>", "class=\"nav\"", "/css/app.css");
+        assertThat(html).contains("<title>Mis hackathons · HRank</title>", "class=\"topbar\"", "/css/app.css");
+        assertThat(html).contains("<a class=\"nav-link active\" href=\"/organizer\" aria-current=\"page\">Mis hackathons</a>");
+        assertThat(html).contains("<span class=\"avatar\" aria-hidden=\"true\">A</span>", "<span class=\"user-name\">Ana</span>");
+        assertThat(count(html, "nav-link active")).isEqualTo(1);
+        assertThat(html).doesNotContain("Cuentas");
         assertThat(html).contains("<h2>Nueva hackathon</h2>", "Hack Render");
         assertThat(count(html, "class=\"card\"")).isEqualTo(2);
         assertThat(html).contains("name=\"title\"", "maxlength=\"100\"", "required=\"required\"");
@@ -100,6 +104,7 @@ class PageRenderingTest {
         String password = render(get("/account/password").with(user(new AccountUserDetails(organizer))));
 
         assertThat(accounts).contains("ana@example.com", "minlength=\"10\"", "admin/accounts/" + organizer.getId() + "/delete");
+        assertThat(accounts).contains("<a class=\"nav-link active\" href=\"/admin/accounts\" aria-current=\"page\">Cuentas</a>");
         assertThat(count(accounts, "/delete")).isEqualTo(1);
         assertThat(password).contains("class=\"card narrow\"", "name=\"confirmPassword\"");
     }
@@ -112,7 +117,7 @@ class PageRenderingTest {
         assertThat(render(get("/team").session(session))).contains("Los Lambdas", "type=\"range\"", "action=\"/logout\"");
         assertThat(render(get("/h/{slug}", hackathon.getSlug())))
                 .contains("id=\"scoreboard\"", "data-slug=\"" + hackathon.getSlug() + "\"", "/js/scoreboard.js")
-                .doesNotContain("class=\"nav\"");
+                .doesNotContain("class=\"topbar\"");
         assertThat(render(get("/organizer/hackathons/{id}/qr", hackathon.getId())
                 .with(user(new AccountUserDetails(organizer))))).contains("<svg", "data-print");
     }
