@@ -1,65 +1,35 @@
 package es.hugoalvarezajenjo.hrank;
 
 import es.hugoalvarezajenjo.hrank.domain.Account;
-import es.hugoalvarezajenjo.hrank.domain.Hackathon;
 import es.hugoalvarezajenjo.hrank.domain.Team;
-import es.hugoalvarezajenjo.hrank.repository.AccountRepository;
 import es.hugoalvarezajenjo.hrank.repository.LogoRepository;
 import es.hugoalvarezajenjo.hrank.repository.TeamRepository;
-import es.hugoalvarezajenjo.hrank.security.AccountUserDetails;
 import es.hugoalvarezajenjo.hrank.security.LoginLimits;
 import es.hugoalvarezajenjo.hrank.service.AccessCodes;
-import es.hugoalvarezajenjo.hrank.service.AccountService;
-import es.hugoalvarezajenjo.hrank.service.HackathonService;
 import es.hugoalvarezajenjo.hrank.service.ScoreboardChanged;
-import es.hugoalvarezajenjo.hrank.service.TeamService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@ActiveProfiles("test")
-@SpringBootTest
-@AutoConfigureMockMvc
 @RecordApplicationEvents
-@Transactional
-class WebFlowTest {
-    private static final List<String> PHASES = List.of("Idea", "Build", "Pitch");
-
-    @Autowired
-    private MockMvc mvc;
-    @Autowired
-    private AccountService accountService;
-    @Autowired
-    private AccountRepository accountRepository;
-    @Autowired
-    private HackathonService hackathonService;
-    @Autowired
-    private TeamService teamService;
+class WebFlowTest extends WebTestSupport {
     @Autowired
     private TeamRepository teamRepository;
     @Autowired
@@ -67,17 +37,11 @@ class WebFlowTest {
     @Autowired
     private ApplicationEvents events;
 
-    private Account organizer;
     private Account otherOrganizer;
-    private Hackathon hackathon;
-    private Team team;
 
     @BeforeEach
-    void setUp() {
-        organizer = accountService.createOrganizer("ana@example.com", "Ana", "ana-password-1");
+    void createOtherOrganizer() {
         otherOrganizer = accountService.createOrganizer("bob@example.com", "Bob", "bob-password-1");
-        hackathon = hackathonService.create(organizer.getId(), "Hack Test", PHASES);
-        team = teamService.create(hackathon.getId(), organizer.getId(), "Los Lambdas");
     }
 
     @Test
@@ -87,7 +51,7 @@ class WebFlowTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(json).contains("Los Lambdas").contains("Idea");
-        assertThat(json).doesNotContain(team.getAccessCode()).doesNotContain("ana@example.com");
+        assertThat(json).doesNotContain(team.getAccessCode()).doesNotContain(ORGANIZER_EMAIL);
     }
 
     @Test
@@ -213,12 +177,12 @@ class WebFlowTest {
             mvc.perform(organizerLogin("wrong-password", "10.0.0.7")).andExpect(redirectedUrl("/login?error"));
         }
 
-        mvc.perform(organizerLogin("ana-password-1", "10.0.0.7")).andExpect(redirectedUrl("/login?blocked"));
+        mvc.perform(organizerLogin(ORGANIZER_PASSWORD, "10.0.0.7")).andExpect(redirectedUrl("/login?blocked"));
     }
 
     private static MockHttpServletRequestBuilder organizerLogin(String password, String ip) {
         return post("/login").with(csrf()).with(remoteAddr(ip))
-                .param("username", "ana@example.com").param("password", password);
+                .param("username", ORGANIZER_EMAIL).param("password", password);
     }
 
     @Test
@@ -245,9 +209,7 @@ class WebFlowTest {
 
     @Test
     void adminCreatesAnOrganizerWhoCanLogIn() throws Exception {
-        Account admin = accountRepository.findByEmail("admin@test.local").orElseThrow();
-
-        mvc.perform(post("/admin/accounts").with(as(admin)).with(csrf())
+        mvc.perform(post("/admin/accounts").with(as(admin())).with(csrf())
                         .param("email", "Carla@Example.com").param("displayName", "Carla")
                         .param("password", "carla-password-1"))
                 .andExpect(redirectedUrl("/admin/accounts"));
@@ -268,20 +230,4 @@ class WebFlowTest {
         assertThat(logoRepository.findIdsByHackathonId(hackathon.getId())).isEmpty();
     }
 
-    private MockHttpSession join(String code, String ip) throws Exception {
-        return (MockHttpSession) mvc.perform(get("/join").param("code", code).with(remoteAddr(ip)))
-                .andExpect(redirectedUrl("/team"))
-                .andReturn().getRequest().getSession(false);
-    }
-
-    private static RequestPostProcessor as(Account account) {
-        return user(new AccountUserDetails(account));
-    }
-
-    private static RequestPostProcessor remoteAddr(String ip) {
-        return request -> {
-            request.setRemoteAddr(ip);
-            return request;
-        };
-    }
 }
