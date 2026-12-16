@@ -106,7 +106,7 @@ class PageRenderingTest {
         assertThat(accounts).contains("ana@example.com", "minlength=\"10\"", "admin/accounts/" + organizer.getId() + "/delete");
         assertThat(accounts).contains("<a class=\"nav-link active\" href=\"/admin/accounts\" aria-current=\"page\">Cuentas</a>");
         assertThat(count(accounts, "/delete")).isEqualTo(1);
-        assertThat(password).contains("class=\"card narrow\"", "name=\"confirmPassword\"");
+        assertThat(password).contains("<div class=\"narrow-column\">", "name=\"confirmPassword\"");
     }
 
     @Test

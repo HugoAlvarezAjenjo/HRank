@@ -191,6 +191,11 @@ button.ghost:hover {
     max-width: 420px;
 }
 
+.narrow-column {
+    max-width: 420px;
+    margin: 0 auto;
+}
+
 .stack {
     display: flex;
     flex-direction: column;
