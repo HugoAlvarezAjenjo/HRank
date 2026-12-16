@@ -1,29 +1,33 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
-<head th:replace="~{fragments :: head(#{admin.title})}"></head>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title th:text="#{admin.title}">Accounts</title>
+</head>
 <body>
-<header th:replace="~{fragments :: nav}"></header>
-<main class="page">
+<th:block layout:fragment="content">
     <h1 th:text="#{admin.title}">Accounts</h1>
-    <div th:replace="~{fragments :: flash}"></div>
 
-    <section class="card">
-        <h2 th:text="#{admin.create}">New organizer</h2>
-        <form th:action="@{/admin/accounts}" method="post" class="grid">
-            <label><span th:text="#{field.email}">Email</span>
-                <input name="email" type="email" required autocomplete="off"></label>
-            <label><span th:text="#{field.name}">Name</span>
-                <input name="displayName" required maxlength="100"></label>
-            <label><span th:text="#{field.initialPassword}">Initial password</span>
-                <input name="password" type="password" required th:minlength="${minPasswordLength}"
-                       autocomplete="new-password"></label>
-            <div class="right"><button type="submit" class="primary" th:text="#{admin.createSubmit}">Create</button></div>
-        </form>
-        <small class="muted" th:text="#{admin.passwordHint}">Share it privately; they can change it.</small>
+    <section th:replace="~{ui :: card(title=#{admin.create}, body=~{::createAccount})}">
+        <th:block th:ref="createAccount">
+            <form th:action="@{/admin/accounts}" method="post" class="grid">
+                <label th:replace="~{ui :: field(name='email', label=#{field.email}, type='email', required=true,
+                                                 autocomplete='off')}"></label>
+                <label th:replace="~{ui :: field(name='displayName', label=#{field.name}, required=true,
+                                                 maxlength=100)}"></label>
+                <label th:replace="~{ui :: field(name='password', label=#{field.initialPassword}, type='password',
+                                                 required=true, minlength=${minPasswordLength},
+                                                 autocomplete='new-password')}"></label>
+                <div class="right">
+                    <button th:replace="~{ui :: btn(label=#{admin.createSubmit}, variant='primary')}"></button>
+                </div>
+            </form>
+            <small class="muted" th:text="#{admin.passwordHint}">Share it privately; they can change it.</small>
+        </th:block>
     </section>
 
-    <section class="card">
-        <table>
+    <section th:replace="~{ui :: card(body=~{::accountList})}">
+        <table th:ref="accountList">
             <thead>
             <tr>
                 <th th:text="#{field.email}">Email</th>
@@ -38,16 +42,16 @@
                 <td th:text="${account.displayName}">name</td>
                 <td th:text="#{'role.' + ${account.role}}">role</td>
                 <td class="actions">
-                    <form th:if="${account.role.name() == 'ORGANIZER'}" method="post"
-                          th:data-confirm="#{admin.confirmDelete}"
-                          th:action="@{/admin/accounts/{id}/delete(id=${account.id})}">
-                        <button type="submit" class="link danger" th:text="#{action.delete}">Delete</button>
-                    </form>
+                    <th:block th:if="${account.role.name() == 'ORGANIZER'}">
+                        <form th:replace="~{ui :: action(url=@{/admin/accounts/{id}/delete(id=${account.id})},
+                                                         label=#{action.delete}, variant='link danger',
+                                                         confirm=#{admin.confirmDelete})}"></form>
+                    </th:block>
                 </td>
             </tr>
             </tbody>
         </table>
     </section>
-</main>
+</th:block>
 </body>
 </html>

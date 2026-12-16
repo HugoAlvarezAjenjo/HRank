@@ -23,7 +23,7 @@ body {
     line-height: 1.5;
 }
 
-body.center {
+.center {
     min-height: 100vh;
     display: grid;
     place-items: center;
@@ -132,10 +132,24 @@ a {
     gap: 1rem;
 }
 
-.grid label {
+.field {
     display: flex;
     flex-direction: column;
     gap: .35rem;
+}
+
+.field.inline {
+    flex: 1;
+    min-width: 12rem;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .grid .wide {
@@ -357,7 +371,7 @@ th, td {
 }
 
 /* Scoreboard */
-body.scoreboard {
+.scoreboard {
     min-height: 100vh;
 }
 

@@ -1,108 +1,116 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
-<head th:replace="~{fragments :: head(${hackathon.title})}"></head>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title th:text="${hackathon.title}">Hackathon</title>
+</head>
 <body>
-<header th:replace="~{fragments :: nav}"></header>
-<main class="page">
+<th:block layout:fragment="content">
     <div class="row-between">
         <h1 th:text="${hackathon.title}">Hackathon</h1>
         <div class="row">
-            <a class="button" th:href="@{/h/{slug}(slug=${hackathon.slug})}" target="_blank"
-               th:text="#{organizer.openScoreboard}">Open scoreboard</a>
-            <a class="button" th:href="@{/organizer/hackathons/{id}/qr(id=${hackathon.id})}" target="_blank"
-               th:text="#{organizer.printQr}">Print QR codes</a>
+            <a th:replace="~{ui :: link-button(url=@{/h/{slug}(slug=${hackathon.slug})},
+                                               label=#{organizer.openScoreboard}, newTab=true)}"></a>
+            <a th:replace="~{ui :: link-button(url=@{/organizer/hackathons/{id}/qr(id=${hackathon.id})},
+                                               label=#{organizer.printQr}, newTab=true)}"></a>
         </div>
     </div>
-    <div th:replace="~{fragments :: flash}"></div>
 
-    <section class="card">
-        <h2 th:text="#{organizer.settings}">Settings</h2>
-        <form th:action="@{/organizer/hackathons/{id}/settings(id=${hackathon.id})}" method="post" class="grid">
-            <label><span th:text="#{field.title}">Title</span>
-                <input name="title" required maxlength="100" th:value="${hackathon.title}"></label>
-            <label><span th:text="#{field.slug}">Public URL</span>
-                <input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" minlength="3" maxlength="60"
-                       th:value="${hackathon.slug}"></label>
-            <label><span th:text="#{field.endTime}">Ends at</span>
-                <input name="endTime" type="datetime-local"
-                       th:value="${hackathon.endTime != null ? #temporals.format(hackathon.endTime, 'yyyy-MM-dd''T''HH:mm') : ''}"></label>
-            <label><span th:text="#{field.timeZone}">Time zone</span>
-                <input name="timeZone" list="time-zones" required th:value="${hackathon.timeZone}"></label>
+    <section th:replace="~{ui :: card(title=#{organizer.settings}, body=~{::settingsForm})}">
+        <form th:ref="settingsForm" th:action="@{/organizer/hackathons/{id}/settings(id=${hackathon.id})}"
+              method="post" class="grid">
+            <label th:replace="~{ui :: field(name='title', label=#{field.title}, value=${hackathon.title},
+                                             required=true, maxlength=100)}"></label>
+            <label th:replace="~{ui :: field(name='slug', label=#{field.slug}, value=${hackathon.slug}, required=true,
+                                             pattern='[a-z0-9]+(-[a-z0-9]+)*', minlength=3, maxlength=60)}"></label>
+            <label th:replace="~{ui :: field(name='endTime', label=#{field.endTime}, type='datetime-local',
+                                             value=${hackathon.endTime != null
+                                                     ? #temporals.format(hackathon.endTime, 'yyyy-MM-dd''T''HH:mm')
+                                                     : ''})}"></label>
+            <label th:replace="~{ui :: field(name='timeZone', label=#{field.timeZone}, value=${hackathon.timeZone},
+                                             required=true, list='time-zones')}"></label>
             <datalist id="time-zones">
                 <option th:each="zone : ${timeZones}" th:value="${zone}"></option>
             </datalist>
-            <label class="wide"><span th:text="#{field.phases}">Phases (one per line)</span>
-                <textarea name="phases" rows="6" required th:text="${phasesText}"></textarea>
-                <small class="muted" th:text="#{organizer.phasesHint}">Renaming keeps teams in place.</small></label>
-            <div class="wide right"><button type="submit" class="primary" th:text="#{action.save}">Save</button></div>
+            <div class="wide">
+                <label th:replace="~{ui :: text-area(name='phases', label=#{field.phases}, value=${phasesText},
+                                                    rows=6, required=true, hint=#{organizer.phasesHint})}"></label>
+            </div>
+            <div class="wide right">
+                <button th:replace="~{ui :: btn(label=#{action.save}, variant='primary')}"></button>
+            </div>
         </form>
     </section>
 
-    <section class="card">
-        <h2 th:text="#{organizer.logos}">Logos</h2>
-        <div class="logo-list">
-            <form th:each="logoId : ${logoIds}" method="post" class="logo-item"
-                  th:action="@{/organizer/hackathons/{id}/logos/{logoId}/delete(id=${hackathon.id},logoId=${logoId})}">
-                <img th:src="@{/h/{slug}/logos/{logoId}(slug=${hackathon.slug},logoId=${logoId})}" alt="">
-                <button type="submit" class="link danger" th:text="#{action.delete}">Delete</button>
+    <section th:replace="~{ui :: card(title=#{organizer.logos}, body=~{::logos})}">
+        <th:block th:ref="logos">
+            <div class="logo-list">
+                <div th:each="logoId : ${logoIds}" class="logo-item">
+                    <img th:src="@{/h/{slug}/logos/{logoId}(slug=${hackathon.slug},logoId=${logoId})}" alt="">
+                    <form th:replace="~{ui :: action(
+                            url=@{/organizer/hackathons/{id}/logos/{logoId}/delete(id=${hackathon.id},logoId=${logoId})},
+                            label=#{action.delete}, variant='link danger')}"></form>
+                </div>
+            </div>
+            <form th:action="@{/organizer/hackathons/{id}/logos(id=${hackathon.id})}" method="post"
+                  enctype="multipart/form-data" class="row">
+                <input type="file" name="file" accept="image/png,image/jpeg,image/webp" required
+                       th:aria-label="#{organizer.uploadLogo}">
+                <button th:replace="~{ui :: btn(label=#{organizer.uploadLogo})}"></button>
             </form>
-        </div>
-        <form th:action="@{/organizer/hackathons/{id}/logos(id=${hackathon.id})}" method="post"
-              enctype="multipart/form-data" class="row">
-            <input type="file" name="file" accept="image/png,image/jpeg,image/webp" required>
-            <button type="submit" th:text="#{organizer.uploadLogo}">Upload</button>
-        </form>
-        <small class="muted" th:text="#{organizer.logosHint}">PNG, JPEG or WebP, up to 1 MB.</small>
+            <small class="muted" th:text="#{organizer.logosHint}">PNG, JPEG or WebP, up to 1 MB.</small>
+        </th:block>
     </section>
 
-    <section class="card" id="teams">
-        <h2 th:text="#{organizer.teams}">Teams</h2>
-        <form th:action="@{/organizer/hackathons/{id}/teams(id=${hackathon.id})}" method="post" class="row">
-            <input name="name" required maxlength="60" th:placeholder="#{field.teamName}" th:aria-label="#{field.teamName}">
-            <button type="submit" class="primary" th:text="#{organizer.addTeam}">Add team</button>
-        </form>
+    <section th:replace="~{ui :: card(title=#{organizer.teams}, id='teams', body=~{::teams})}">
+        <th:block th:ref="teams">
+            <form th:action="@{/organizer/hackathons/{id}/teams(id=${hackathon.id})}" method="post" class="row">
+                <label th:replace="~{ui :: field(name='name', label=#{field.teamName}, placeholder=#{field.teamName},
+                                                 required=true, maxlength=60, hideLabel=true)}"></label>
+                <button th:replace="~{ui :: btn(label=#{organizer.addTeam}, variant='primary')}"></button>
+            </form>
 
-        <p class="muted" th:if="${teams.isEmpty()}" th:text="#{organizer.noTeams}">No teams yet.</p>
-        <table class="teams" th:unless="${teams.isEmpty()}">
-            <tbody>
-            <tr th:each="team : ${teams}">
-                <td>
-                    <form th:action="@{/organizer/hackathons/{id}/teams/{teamId}(id=${hackathon.id},teamId=${team.id})}"
-                          method="post" class="team-form">
-                        <input name="name" required maxlength="60" th:value="${team.name}" th:aria-label="#{field.teamName}">
-                        <select name="phaseIndex" th:aria-label="#{team.phase}">
-                            <option th:each="phase, it : ${hackathon.phases}" th:value="${it.index}"
-                                    th:selected="${it.index == team.phaseIndex}" th:text="${phase}">Phase</option>
-                        </select>
-                        <input name="percentage" type="number" min="0" max="100" required
-                               th:value="${team.percentage}" th:aria-label="#{team.progress}">
-                        <button type="submit" th:text="#{action.save}">Save</button>
-                    </form>
-                </td>
-                <td><code th:text="${team.code}">CODE</code></td>
-                <td class="actions">
-                    <form method="post" th:data-confirm="#{organizer.confirmRegenerate}"
-                          th:action="@{/organizer/hackathons/{id}/teams/{teamId}/regenerate(id=${hackathon.id},teamId=${team.id})}">
-                        <button type="submit" class="link" th:text="#{organizer.regenerate}">New code</button>
-                    </form>
-                    <form method="post" th:data-confirm="#{organizer.confirmDeleteTeam}"
-                          th:action="@{/organizer/hackathons/{id}/teams/{teamId}/delete(id=${hackathon.id},teamId=${team.id})}">
-                        <button type="submit" class="link danger" th:text="#{action.delete}">Delete</button>
-                    </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+            <p class="muted" th:if="${teams.isEmpty()}" th:text="#{organizer.noTeams}">No teams yet.</p>
+            <table class="teams" th:unless="${teams.isEmpty()}">
+                <tbody>
+                <tr th:each="team : ${teams}">
+                    <td>
+                        <form th:action="@{/organizer/hackathons/{id}/teams/{teamId}(id=${hackathon.id},teamId=${team.id})}"
+                              method="post" class="team-form">
+                            <input name="name" required maxlength="60" th:value="${team.name}"
+                                   th:aria-label="#{field.teamName}">
+                            <select name="phaseIndex" th:aria-label="#{team.phase}">
+                                <option th:each="phase, it : ${hackathon.phases}" th:value="${it.index}"
+                                        th:selected="${it.index == team.phaseIndex}" th:text="${phase}">Phase</option>
+                            </select>
+                            <input name="percentage" type="number" min="0" max="100" required
+                                   th:value="${team.percentage}" th:aria-label="#{team.progress}">
+                            <button th:replace="~{ui :: btn(label=#{action.save})}"></button>
+                        </form>
+                    </td>
+                    <td><code th:text="${team.code}">CODE</code></td>
+                    <td class="actions">
+                        <form th:replace="~{ui :: action(
+                                url=@{/organizer/hackathons/{id}/teams/{teamId}/regenerate(id=${hackathon.id},teamId=${team.id})},
+                                label=#{organizer.regenerate}, confirm=#{organizer.confirmRegenerate})}"></form>
+                        <form th:replace="~{ui :: action(
+                                url=@{/organizer/hackathons/{id}/teams/{teamId}/delete(id=${hackathon.id},teamId=${team.id})},
+                                label=#{action.delete}, variant='link danger', confirm=#{organizer.confirmDeleteTeam})}"></form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </th:block>
     </section>
 
-    <section class="card danger-zone">
-        <h2 th:text="#{organizer.deleteHackathon}">Delete hackathon</h2>
-        <form th:action="@{/organizer/hackathons/{id}/delete(id=${hackathon.id})}" method="post" class="row">
+    <section th:replace="~{ui :: card(title=#{organizer.deleteHackathon}, variant='danger-zone', body=~{::deleteHackathon})}">
+        <form th:ref="deleteHackathon" th:action="@{/organizer/hackathons/{id}/delete(id=${hackathon.id})}"
+              method="post" class="row">
             <label class="row"><input type="checkbox" name="confirm" value="true" required>
                 <span th:text="#{organizer.deleteConfirm}">I understand this deletes all teams and logos.</span></label>
-            <button type="submit" class="danger" th:text="#{action.delete}">Delete</button>
+            <button th:replace="~{ui :: btn(label=#{action.delete}, variant='danger')}"></button>
         </form>
     </section>
-</main>
+</th:block>
 </body>
 </html>

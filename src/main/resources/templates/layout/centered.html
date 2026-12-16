@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!--/* Single narrow card in the middle of the screen: entry pages and the team panel on the phone. */-->
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/minimal}">
+<body>
+<th:block layout:fragment="body">
+    <div class="center">
+        <main class="card narrow">
+            <th:block th:replace="~{ui :: flash}"></th:block>
+            <th:block layout:fragment="content"></th:block>
+        </main>
+    </div>
+</th:block>
+</body>
+</html>

@@ -59,5 +59,9 @@ Code layout under `src/main/java/es/hugoalvarezajenjo/hrank/`:
 - `security`: Spring Security setup, team sessions and the login rate limiter
 - `controller`: MVC controllers and view records
 
+Templates under `src/main/resources/templates/`:
+- `layout/`: page shells for [Thymeleaf Layout Dialect](https://ultraq.github.io/thymeleaf-layout-dialect/). `base` is for signed-in pages, `centered` for entry pages and the team panel, `minimal` for full-screen pages. A page declares `layout:decorate="~{layout/base}"` and fills `layout:fragment="content"`.
+- `ui.html`: shared components (`card`, `field`, `text-area`, `btn`, `action`, `link-button`, `alert`). Each one documents its parameters at the top. Use them instead of writing the markup by hand, so the UI stays consistent.
+
 ## Contributing
 Contributions and bug reports are welcome. Open pull requests against the repository and follow existing code style.

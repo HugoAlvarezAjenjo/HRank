@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
-<head th:replace="~{fragments :: head(${team.name})}"></head>
-<body class="center">
-<main class="card narrow">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/centered}">
+<head>
+    <title th:text="${team.name}">Team</title>
+</head>
+<body>
+<th:block layout:fragment="content">
     <p class="muted small" th:text="${hackathon.title}">Hackathon</p>
     <h1 th:text="${team.name}">Team</h1>
-
-    <div th:replace="~{fragments :: flash}"></div>
 
     <form th:action="@{/team}" method="post" class="stack">
         <fieldset class="phases">
@@ -25,15 +26,15 @@
         <input id="percentage" name="percentage" type="range" min="0" max="100" step="5"
                th:value="${team.percentage}">
 
-        <button type="submit" class="primary" th:text="#{team.save}">Save</button>
+        <button th:replace="~{ui :: btn(label=#{team.save}, variant='primary')}"></button>
     </form>
 
     <p class="footer-link">
         <a th:href="@{/h/{slug}(slug=${hackathon.slug})}" th:text="#{team.viewScoreboard}">View scoreboard</a>
     </p>
-    <form th:action="@{/logout}" method="post" class="footer-link">
-        <button type="submit" class="link" th:text="#{team.leave}">Leave</button>
-    </form>
-</main>
+    <p class="footer-link">
+        <th:block th:replace="~{ui :: action(url=@{/logout}, label=#{team.leave})}"></th:block>
+    </p>
+</th:block>
 </body>
 </html>

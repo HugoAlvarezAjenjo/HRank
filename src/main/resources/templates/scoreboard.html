@@ -1,19 +1,24 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
-<head th:replace="~{fragments :: head(${hackathon.title})}"></head>
-<body class="scoreboard" th:data-slug="${hackathon.slug}"
-      th:data-finished="#{scoreboard.finished}" th:data-empty="#{scoreboard.empty}">
-<header class="board-header">
-    <div class="logos" id="logos"></div>
-    <h1 id="title" th:text="${hackathon.title}">Hackathon</h1>
-    <div class="stats">
-        <div><span class="label" th:text="#{scoreboard.teams}">Teams</span><strong id="teamCount">0</strong></div>
-        <div><span class="label" th:text="#{scoreboard.average}">Average</span><strong id="average">0%</strong></div>
-        <div><span class="label" th:text="#{scoreboard.remaining}">Time left</span><strong id="countdown">--:--:--</strong></div>
-    </div>
-</header>
-<main id="teams" class="board"></main>
-<p class="connection" id="connection" hidden th:text="#{scoreboard.reconnecting}">Reconnecting…</p>
-<script th:src="@{/js/scoreboard.js}" defer></script>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/minimal}">
+<head>
+    <title th:text="${hackathon.title}">Hackathon</title>
+</head>
+<body>
+<div layout:fragment="body" class="scoreboard" id="scoreboard" th:data-slug="${hackathon.slug}"
+     th:data-finished="#{scoreboard.finished}" th:data-empty="#{scoreboard.empty}">
+    <header class="board-header">
+        <div class="logos" id="logos"></div>
+        <h1 id="title" th:text="${hackathon.title}">Hackathon</h1>
+        <div class="stats">
+            <div><span class="label" th:text="#{scoreboard.teams}">Teams</span><strong id="teamCount">0</strong></div>
+            <div><span class="label" th:text="#{scoreboard.average}">Average</span><strong id="average">0%</strong></div>
+            <div><span class="label" th:text="#{scoreboard.remaining}">Time left</span><strong id="countdown">--:--:--</strong></div>
+        </div>
+    </header>
+    <main id="teams" class="board"></main>
+    <p class="connection" id="connection" hidden th:text="#{scoreboard.reconnecting}">Reconnecting…</p>
+    <script th:src="@{/js/scoreboard.js}" defer></script>
+</div>
 </body>
 </html>

@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<!--/* Signed-in pages: navigation bar, flash messages and a centered content column. */-->
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/minimal}">
+<body>
+<th:block layout:fragment="body">
+    <header th:replace="~{ui :: top-bar}"></header>
+    <main class="page">
+        <th:block th:replace="~{ui :: flash}"></th:block>
+        <th:block layout:fragment="content"></th:block>
+    </main>
+</th:block>
+</body>
+</html>

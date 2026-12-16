@@ -1,22 +1,21 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
-<head th:replace="~{fragments :: head(#{login.title})}"></head>
-<body class="center">
-<main class="card narrow">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/centered}">
+<head>
+    <title th:text="#{login.title}">Organizer login</title>
+</head>
+<body>
+<th:block layout:fragment="content">
     <h1 th:text="#{login.title}">Organizer login</h1>
 
-    <p class="alert error" th:if="${param.error}" th:text="#{login.error}">Wrong email or password</p>
-    <p class="alert error" th:if="${param.blocked}" th:text="#{login.blocked}">Too many attempts</p>
-    <p class="alert notice" th:if="${param.logout}" th:text="#{login.loggedOut}">Logged out</p>
-
     <form th:action="@{/login}" method="post" class="stack">
-        <label for="username" th:text="#{field.email}">Email</label>
-        <input id="username" name="username" type="email" autocomplete="username" required>
-        <label for="password" th:text="#{field.password}">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required>
-        <button type="submit" class="primary" th:text="#{login.submit}">Log in</button>
+        <label th:replace="~{ui :: field(name='username', label=#{field.email}, type='email', required=true,
+                                         autocomplete='username')}"></label>
+        <label th:replace="~{ui :: field(name='password', label=#{field.password}, type='password', required=true,
+                                         autocomplete='current-password')}"></label>
+        <button th:replace="~{ui :: btn(label=#{login.submit}, variant='primary')}"></button>
     </form>
     <p class="footer-link"><a th:href="@{/}" th:text="#{login.teamLink}">I'm a team</a></p>
-</main>
+</th:block>
 </body>
 </html>

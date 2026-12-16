@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<!--/*
+  UI components. Call them with named parameters; any parameter left out is null and its attribute is omitted.
+  Components that wrap content take it as a fragment parameter (body=~{::someRef}) marked with th:ref.
+  Never name a component like an HTML tag: "~{ui :: button}" would also select every <button> in this file.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<!--/* Top bar for organizers and admins. */-->
+<header th:fragment="top-bar" class="nav">
+    <a class="brand" th:href="@{/organizer}">HRank</a>
+    <nav sec:authorize="hasRole('ORGANIZER')">
+        <a th:href="@{/organizer}" th:text="#{nav.hackathons}">Hackathons</a>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/accounts}" th:text="#{nav.accounts}">Accounts</a>
+        <a th:href="@{/account/password}" th:text="#{nav.password}">Password</a>
+        <th:block th:replace="~{ui :: action(url=@{/logout}, label=#{nav.logout})}"></th:block>
+    </nav>
+</header>
+
+<!--/*
+  alert(kind: 'error' | 'notice', message, when?): shown unless when is false.
+  Use when instead of th:if on the caller, because th:replace runs before th:if on the same element.
+*/-->
+<p th:fragment="alert" th:if="${when} ?: true" class="alert" th:classappend="${kind}" th:text="${message}">Message</p>
+
+<!--/* Flash messages set by controllers through Flash.error / Flash.notice. */-->
+<th:block th:fragment="flash">
+    <p th:replace="~{ui :: alert(kind='error', when=${error != null},
+                                 message=${error != null ? #messages.msgWithParams(error.key, error.args) : ''})}"></p>
+    <p th:replace="~{ui :: alert(kind='notice', when=${notice != null},
+                                 message=${notice != null ? #messages.msg(notice.key) : ''})}"></p>
+</th:block>
+
+<!--/* card(title?, id?, variant?, body): body is a fragment, e.g. body=~{::createForm} pointing at th:ref="createForm". */-->
+<section th:fragment="card" class="card" th:id="${id}" th:classappend="${variant}">
+    <h2 th:if="${title}" th:text="${title}">Title</h2>
+    <th:block th:replace="${body}"></th:block>
+</section>
+
+<!--/*
+  field(name, label, type?, value?, required?, maxlength?, minlength?, pattern?, placeholder?, autocomplete?,
+        list?, hideLabel?, hint?)
+  A labelled input. hideLabel keeps the label for screen readers only, for inline forms.
+*/-->
+<label th:fragment="field" class="field" th:classappend="${hideLabel} ? 'inline'">
+    <span th:text="${label}" th:classappend="${hideLabel} ? 'sr-only'">Label</span>
+    <input th:name="${name}" th:type="${type} ?: 'text'" th:value="${value}" th:required="${required}"
+           th:maxlength="${maxlength}" th:minlength="${minlength}" th:pattern="${pattern}"
+           th:placeholder="${placeholder}" th:autocomplete="${autocomplete}" th:list="${list}">
+    <small th:if="${hint}" class="muted" th:text="${hint}">Hint</small>
+</label>
+
+<!--/* text-area(name, label, value?, rows?, required?, hint?) */-->
+<label th:fragment="text-area" class="field">
+    <span th:text="${label}">Label</span>
+    <textarea th:name="${name}" th:rows="${rows} ?: 4" th:required="${required}" th:text="${value}"></textarea>
+    <small th:if="${hint}" class="muted" th:text="${hint}">Hint</small>
+</label>
+
+<!--/* btn(label, variant?: 'primary' | 'danger' | 'link', type?) */-->
+<button th:fragment="btn" th:type="${type} ?: 'submit'" th:class="${variant}" th:text="${label}">Label</button>
+
+<!--/* action(url, label, variant?, confirm?): a one-button POST form, with an optional confirmation prompt. */-->
+<form th:fragment="action" class="inline" method="post" th:action="${url}" th:data-confirm="${confirm}">
+    <button type="submit" th:class="${variant} ?: 'link'" th:text="${label}">Label</button>
+</form>
+
+<!--/* link-button(url, label, newTab?) */-->
+<a th:fragment="link-button" class="button" th:href="${url}" th:target="${newTab} ? '_blank'" th:text="${label}">Label</a>
+
+</body>
+</html>

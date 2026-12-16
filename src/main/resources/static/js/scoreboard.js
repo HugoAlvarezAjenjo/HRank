@@ -1,5 +1,5 @@
-const body = document.body;
-const slug = body.dataset.slug;
+const root = document.getElementById('scoreboard');
+const slug = root.dataset.slug;
 const api = `/api/h/${encodeURIComponent(slug)}`;
 const FALLBACK_REFRESH_MS = 60_000;
 const LAST_MINUTES_MS = 15 * 60_000;
@@ -45,7 +45,7 @@ function renderTeams(teams) {
     if (teams.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'empty';
-        empty.textContent = body.dataset.empty;
+        empty.textContent = root.dataset.empty;
         board.replaceChildren(empty);
         return;
     }
@@ -89,7 +89,7 @@ function updateCountdown() {
     }
     const remaining = endsAt - Date.now();
     if (remaining <= 0) {
-        element.textContent = body.dataset.finished;
+        element.textContent = root.dataset.finished;
         element.className = 'finished';
         return;
     }
