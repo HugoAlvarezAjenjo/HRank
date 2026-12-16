@@ -1,166 +1,120 @@
-// ========== Configuración Inicial ==========
-let stompClient = null;
+const body = document.body;
+const slug = body.dataset.slug;
+const api = `/api/h/${encodeURIComponent(slug)}`;
+const FALLBACK_REFRESH_MS = 60_000;
+const LAST_MINUTES_MS = 15 * 60_000;
 
-// Colores para las barras de progreso (uno por equipo)
-const colors = ["#4CAF50", "#2196F3", "#FF9800", "#9C27B0", "#E91E63", "#3F51B5", "#009688"];
+let endsAt = null;
 
-// ========== Conexión WebSocket ==========
-// Se conecta al endpoint del backend y se suscribe a las actualizaciones
-function connectWebSocket() {
-    const socket = new SockJS('/live-updates');
-    stompClient = Stomp.over(socket);
-
-    stompClient.connect({}, function (frame) {
-        stompClient.subscribe('/topic/display-updates', function () {
-            fetchTeams(); // Cuando llega un mensaje, se actualizan los equipos
-            fetchConfig(); // También refrescar la configuración (título, tiempo fin)
-        });
-    });
+async function refresh() {
+    const response = await fetch(api, {cache: 'no-store'});
+    if (!response.ok) {
+        return;
+    }
+    const snapshot = await response.json();
+    endsAt = snapshot.endsAt ? new Date(snapshot.endsAt).getTime() : null;
+    document.getElementById('title').textContent = snapshot.title;
+    document.title = `${snapshot.title} · HRank`;
+    renderLogos(snapshot.logoIds);
+    renderTeams(snapshot.teams);
+    updateCountdown();
 }
 
-// ========== Función para obtener y mostrar equipos ==========
-async function fetchTeams() {
-    const response = await fetch('/api/teams');
-    const teams = await response.json();
+let logoKey = null;
 
-    // Actualiza estadísticas (contadores y tiempo)
-    if (teams.length > 0) {
-        document.getElementById('teamCount').textContent = teams.length;
-
-        const avg = teams.reduce((sum, team) => sum + parseInt(team.percentage), 0) / teams.length;
-        document.getElementById('avgProgress').textContent = Math.round(avg) + '%';
-        document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+function renderLogos(logoIds) {
+    const key = logoIds.join();
+    if (key === logoKey) {
+        return;
     }
-
-    const container = document.getElementById('teamContainer');
-
-    if (teams.length > 0) {
-        container.innerHTML = '';
-
-        const gridContainer = document.createElement('div');
-        gridContainer.className = 'compact-view grid gap-4 p-4';
-
-        teams.forEach((team, index) => {
-            const card = document.createElement('div');
-            card.className = 'bg-white rounded-lg shadow-md overflow-hidden';
-
-            // Header del equipo: nombre + porcentaje
-            const header = document.createElement('div');
-            header.className = 'flex justify-between items-center p-4 bg-gray-50 border-b';
-
-            const nameDiv = document.createElement('div');
-            nameDiv.className = 'font-bold text-lg text-gray-800 truncate';
-            nameDiv.textContent = team.name;
-
-            const percentage = document.createElement('div');
-            percentage.className = 'bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold';
-            percentage.textContent = team.percentage + '%';
-
-            header.appendChild(nameDiv);
-            header.appendChild(percentage);
-
-            // Barra de progreso
-            const barContainer = document.createElement('div');
-            barContainer.className = 'p-4';
-
-            const phaseLabel = document.createElement('div');
-            phaseLabel.className = 'flex justify-between mb-2 text-sm';
-
-            const phaseText = document.createElement('span');
-            phaseText.className = 'font-medium';
-            phaseText.textContent = team.phase;
-
-            phaseLabel.appendChild(phaseText);
-
-            const barOuter = document.createElement('div');
-            barOuter.className = 'w-full bg-gray-200 rounded-full h-4';
-
-            const barInner = document.createElement('div');
-            barInner.className = 'progress-bar-animate h-4 rounded-full';
-            barInner.style.width = team.percentage + '%';
-            barInner.style.backgroundColor = colors[index % colors.length];
-
-            barOuter.appendChild(barInner);
-            barContainer.appendChild(phaseLabel);
-            barContainer.appendChild(barOuter);
-
-            // Montaje de la tarjeta
-            card.appendChild(header);
-            card.appendChild(barContainer);
-            gridContainer.appendChild(card);
-        });
-
-        container.appendChild(gridContainer);
-
-        // Animación de barras
-        setTimeout(() => {
-            document.querySelectorAll('.progress-bar-animate').forEach(bar => {
-                bar.style.transition = 'width 0.5s ease';
-            });
-        }, 100);
-    }
+    logoKey = key;
+    document.getElementById('logos').replaceChildren(...logoIds.map((id) => {
+        const img = document.createElement('img');
+        img.src = `/h/${encodeURIComponent(slug)}/logos/${id}`;
+        img.alt = '';
+        return img;
+    }));
 }
 
-// ========== Configuración de Competición ==========
-let competitionConfig = null;
+function renderTeams(teams) {
+    document.getElementById('teamCount').textContent = teams.length;
+    const average = teams.length === 0 ? 0 : teams.reduce((sum, team) => sum + team.percentage, 0) / teams.length;
+    document.getElementById('average').textContent = `${Math.round(average)}%`;
 
-async function fetchConfig() {
-    try {
-        const response = await fetch('/api/config');
-        competitionConfig = await response.json();
-
-        // Actualizar título dinámicamente si existe el elemento
-        const titleEl = document.querySelector('h1.font-bold');
-        if (titleEl && competitionConfig.title) {
-            titleEl.textContent = competitionConfig.title;
-        }
-
-        updateCountdown();
-    } catch (e) {
-        console.error("Error fetching config", e);
+    const board = document.getElementById('teams');
+    if (teams.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'empty';
+        empty.textContent = body.dataset.empty;
+        board.replaceChildren(empty);
+        return;
     }
+    board.replaceChildren(...teams.map(teamCard));
+}
+
+function teamCard(team, index) {
+    const card = document.createElement('article');
+    card.className = 'team-card';
+
+    const header = document.createElement('div');
+    header.className = 'team-header';
+    const name = document.createElement('h2');
+    name.textContent = team.name;
+    const percentage = document.createElement('span');
+    percentage.className = 'pill';
+    percentage.textContent = `${team.percentage}%`;
+    header.append(name, percentage);
+
+    const phase = document.createElement('p');
+    phase.className = 'phase';
+    phase.textContent = `${team.phase} · ${team.phaseIndex + 1}/${team.phaseCount}`;
+
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    const fill = document.createElement('div');
+    fill.className = `fill color-${index % 6}`;
+    fill.style.width = `${team.percentage}%`;
+    bar.append(fill);
+
+    card.append(header, phase, bar);
+    return card;
 }
 
 function updateCountdown() {
-    if (!competitionConfig || !competitionConfig.endTime) return;
-
-    const end = new Date(competitionConfig.endTime).getTime();
-    const now = new Date().getTime();
-
-    const countdownElement = document.getElementById('countdown');
-
-    const distance = end - now;
-
-    if (distance < 0) {
-        countdownElement.textContent = "¡FINALIZADO!";
-        countdownElement.className = "font-bold text-lg text-red-600 animate-pulse uppercase";
+    const element = document.getElementById('countdown');
+    if (endsAt === null) {
+        element.textContent = '--:--:--';
+        element.className = '';
         return;
     }
-
-    const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-    const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-
-    countdownElement.textContent =
-        (hours < 10 ? "0" + hours : hours) + ":" +
-        (minutes < 10 ? "0" + minutes : minutes) + ":" +
-        (seconds < 10 ? "0" + seconds : seconds);
-
-    if (distance < 1000 * 60 * 15) { // Últimos 15 min en rojo
-        countdownElement.className = "font-bold text-lg text-red-600";
-    } else {
-        countdownElement.className = "font-bold text-lg text-indigo-700";
+    const remaining = endsAt - Date.now();
+    if (remaining <= 0) {
+        element.textContent = body.dataset.finished;
+        element.className = 'finished';
+        return;
     }
+    const pad = (value) => String(value).padStart(2, '0');
+    const hours = Math.floor(remaining / 3_600_000);
+    const minutes = Math.floor((remaining % 3_600_000) / 60_000);
+    const seconds = Math.floor((remaining % 60_000) / 1000);
+    element.textContent = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    element.className = remaining < LAST_MINUTES_MS ? 'ending' : '';
 }
 
-// ========== Inicio del script ==========
-window.onload = () => {
-    fetchTeams();
-    fetchConfig();
-    connectWebSocket();
+function listen() {
+    const connection = document.getElementById('connection');
+    const events = new EventSource(`${api}/events`);
+    events.addEventListener('changed', refresh);
+    events.onopen = () => {
+        connection.hidden = true;
+        refresh();
+    };
+    events.onerror = () => {
+        connection.hidden = false;
+    };
+}
 
-    // Actualizar cada segundo
-    setInterval(updateCountdown, 1000);
-    // Refrescar configuración cada minuto (por si el admin la cambia)
-    setInterval(fetchConfig, 60000);
-};
+refresh();
+listen();
+setInterval(updateCountdown, 1000);
+setInterval(refresh, FALLBACK_REFRESH_MS);

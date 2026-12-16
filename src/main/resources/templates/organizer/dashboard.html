@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments :: head(#{organizer.title})}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="page">
+    <h1 th:text="#{organizer.title}">My hackathons</h1>
+    <div th:replace="~{fragments :: flash}"></div>
+
+    <section class="card">
+        <h2 th:text="#{organizer.create}">New hackathon</h2>
+        <form th:action="@{/organizer/hackathons}" method="post" class="row">
+            <input name="title" required maxlength="100" th:placeholder="#{field.title}" th:aria-label="#{field.title}">
+            <button type="submit" class="primary" th:text="#{organizer.createSubmit}">Create</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <p class="muted" th:if="${hackathons.isEmpty()}" th:text="#{organizer.none}">No hackathons yet.</p>
+        <ul class="list" th:unless="${hackathons.isEmpty()}">
+            <li th:each="h : ${hackathons}" class="row-between">
+                <a th:href="@{/organizer/hackathons/{id}(id=${h.id})}" th:text="${h.title}">Title</a>
+                <a class="muted small" th:href="@{/h/{slug}(slug=${h.slug})}" th:text="'/h/' + ${h.slug}">/h/slug</a>
+            </li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

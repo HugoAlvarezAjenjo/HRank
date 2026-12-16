@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments :: head(#{qr.title})}"></head>
+<body class="qr-sheet">
+<div class="no-print row-between page">
+    <a th:href="@{/organizer/hackathons/{id}(id=${hackathon.id})}" th:text="#{qr.back}">Back</a>
+    <button type="button" class="primary" data-print th:text="#{qr.print}">Print</button>
+</div>
+<p class="muted page" th:if="${cards.isEmpty()}" th:text="#{organizer.noTeams}">No teams yet.</p>
+<main class="qr-grid">
+    <article class="qr-card" th:each="card : ${cards}">
+        <p class="qr-event" th:text="${hackathon.title}">Hackathon</p>
+        <h2 th:text="${card.teamName}">Team</h2>
+        <div class="qr" th:utext="${card.svg}"></div>
+        <p class="qr-hint" th:text="#{qr.hint}">Scan to update your progress</p>
+        <code th:text="${card.code}">CODE</code>
+    </article>
+</main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments :: head(#{error.title})}"></head>
+<body class="center">
+<main class="card narrow">
+    <h1 th:text="${status == 404} ? #{error.notFound} : #{error.title}">Something went wrong</h1>
+    <p class="muted" th:text="${status}">500</p>
+    <p class="footer-link"><a th:href="@{/}" th:text="#{error.home}">Home</a></p>
+</main>
+</body>
+</html>

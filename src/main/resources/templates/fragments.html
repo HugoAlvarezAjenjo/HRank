@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' · HRank'">HRank</title>
+    <link rel="icon" th:href="@{/favicon.svg}" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+
+<header th:fragment="nav" class="nav">
+    <a class="brand" th:href="@{/organizer}">HRank</a>
+    <nav sec:authorize="hasRole('ORGANIZER')">
+        <a th:href="@{/organizer}" th:text="#{nav.hackathons}">Hackathons</a>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/accounts}" th:text="#{nav.accounts}">Accounts</a>
+        <a th:href="@{/account/password}" th:text="#{nav.password}">Password</a>
+        <form th:action="@{/logout}" method="post" class="inline">
+            <button type="submit" class="link" th:text="#{nav.logout}">Log out</button>
+        </form>
+    </nav>
+</header>
+
+<div th:fragment="flash">
+    <p class="alert error" th:if="${error}" th:text="${#messages.msgWithParams(error.key, error.args)}">Error</p>
+    <p class="alert notice" th:if="${notice}" th:text="${#messages.msg(notice.key)}">Saved</p>
+</div>
+
+</body>
+</html>

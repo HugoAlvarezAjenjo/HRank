@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments :: head(#{admin.title})}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="page">
+    <h1 th:text="#{admin.title}">Accounts</h1>
+    <div th:replace="~{fragments :: flash}"></div>
+
+    <section class="card">
+        <h2 th:text="#{admin.create}">New organizer</h2>
+        <form th:action="@{/admin/accounts}" method="post" class="grid">
+            <label><span th:text="#{field.email}">Email</span>
+                <input name="email" type="email" required autocomplete="off"></label>
+            <label><span th:text="#{field.name}">Name</span>
+                <input name="displayName" required maxlength="100"></label>
+            <label><span th:text="#{field.initialPassword}">Initial password</span>
+                <input name="password" type="password" required th:minlength="${minPasswordLength}"
+                       autocomplete="new-password"></label>
+            <div class="right"><button type="submit" class="primary" th:text="#{admin.createSubmit}">Create</button></div>
+        </form>
+        <small class="muted" th:text="#{admin.passwordHint}">Share it privately; they can change it.</small>
+    </section>
+
+    <section class="card">
+        <table>
+            <thead>
+            <tr>
+                <th th:text="#{field.email}">Email</th>
+                <th th:text="#{field.name}">Name</th>
+                <th th:text="#{field.role}">Role</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="account : ${accounts}">
+                <td th:text="${account.email}">email</td>
+                <td th:text="${account.displayName}">name</td>
+                <td th:text="#{'role.' + ${account.role}}">role</td>
+                <td class="actions">
+                    <form th:if="${account.role.name() == 'ORGANIZER'}" method="post"
+                          th:data-confirm="#{admin.confirmDelete}"
+                          th:action="@{/admin/accounts/{id}/delete(id=${account.id})}">
+                        <button type="submit" class="link danger" th:text="#{action.delete}">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

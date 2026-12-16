@@ -1,12 +1,33 @@
 package es.hugoalvarezajenjo.hrank.domain;
 
-import lombok.Data;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
+import java.time.Instant;
+
+@Entity
+@Getter
+@Setter
+@NoArgsConstructor
 public class Team {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    private Hackathon hackathon;
+
+    @Column(nullable = false)
     private String name;
-    private String accessKey;
+
+    @Column(nullable = false, unique = true)
+    private String accessCode;
+
+    private int phaseIndex;
+
     private int percentage;
-    private ProgressPhase phase;
+
+    private Instant updatedAt;
 }
